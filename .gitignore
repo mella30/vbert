@@ -6,6 +6,7 @@
 # Markdown files
 *.md
 !README.md
+!/ROADMAP.md
 
 # Python
 __pycache__/
