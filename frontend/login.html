@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101113">
+  <title>Anmelden · VBert</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="login">
+    <h1>VBert</h1>
+    <form method="post" action="/login">
+      <label>Benutzername
+        <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+      </label>
+      <label>Passwort
+        <input type="password" name="password" autocomplete="current-password" maxlength="256" required>
+      </label>
+      <p role="alert" id="feedback"></p>
+      <button type="submit">Anmelden</button>
+    </form>
+  </main>
+  <script>
+    const error = new URLSearchParams(location.search).get("error");
+    if (error) document.querySelector("#feedback").textContent = error === "wait"
+      ? "Bitte warte eine Minute." : "Benutzername oder Passwort stimmt nicht.";
+  </script>
+</body>
+</html>

@@ -3,5 +3,5 @@
     "graphs": {
         "marketplace": "./agent.py:graph"
     },
-    "env": ".env"
+    "env": ".env.langgraph"
 }

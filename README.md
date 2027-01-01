@@ -20,18 +20,24 @@ The seller reviews the draft, price and target platform together. One explicit a
 
 Direct automation is a project decision with a known platform-terms risk. Private use and low volume do not establish platform permission. See [the research plan](ROADMAP.md#2-test-direct-marketplace-search) for scope and sources.
 
-## Web preview
+## Private home network
 
-With the vbert environment active, run `python -m uvicorn api:app --reload` from the repository root.
+See [Mac deployment](deploy/README.md) for the Docker Compose service on a single
+private IP with HTTPS and individual VBert accounts. The web service runs independently
+of Ollama and LangGraph. Keep each Mac's data and credentials local to that Mac.
+
+## Local development
+
+Create a local account with `python accounts.py USERNAME` if needed. With the vbert environment active, run `python -m uvicorn api:app --reload` from the repository root.
 Open [VBert](http://127.0.0.1:8000/) or [interactive API docs](http://127.0.0.1:8000/docs).
 Try `GET /api/health` to check the web process. This does not start or check Ollama or LangGraph.
 The FastAPI UI saves drafts through GET/POST /api/articles and PUT /api/articles/{id}.
-New articles need one to five photos and optional notes. Edit titles and prices later.
+Each login can only view and edit its own articles and photos. New articles need one to five photos and optional notes. Edit titles and prices later.
 SQLite stores fields in data/vbert.db. Photos are JPEG copies in data/photos, resized to
 at most 2560 pixels on the longest side with EXIF removed. Each input must be JPEG, PNG,
 HEIC or WebP up to 20 MiB and 55 megapixels. Back up the entire data directory together.
 Set VBERT_DATA_DIR to choose a different private directory outside frontend.
-Keep this unauthenticated development API on loopback. The standalone
+Sign in with a local VBert account before using the docs. Keep development on loopback. The standalone
 [mobile demo](frontend/README.md) remains temporary. No automatic analysis runs on upload.
 
 ## What runs today
@@ -90,7 +96,7 @@ python -m pytest -q -rx
 - Use `ollama ps` during inference to inspect model placement and context. Images share the context budget with generation. For a length error, try fewer or smaller images of the same item.
 - To debug in VS Code, choose the `vbert` interpreter and run `agent.py` with the Python debugger in the integrated terminal.
 
-For the optional development API, [langgraph.json](langgraph.json) exposes `agent.py:graph` as `marketplace`. Create a local `.env` file for this configuration if missing. It may be empty for local development.
+For the optional development API, [langgraph.json](langgraph.json) exposes `agent.py:graph` as `marketplace`. Create a local `.env.langgraph` file for this configuration if missing. It may be empty for local development.
 
 ```bash
 langgraph dev --no-browser
@@ -98,7 +104,7 @@ langgraph dev --no-browser
 
 The server normally listens on `http://127.0.0.1:2024`. Studio provides a graphical development and debugging interface; it is not the final product UI. See the [LangGraph Studio guide](https://docs.langchain.com/oss/python/langgraph/studio) for current connection and account requirements.
 
-If a LangSmith API key is needed, store it in a local, Git-ignored `.env` file. Do not commit credentials. Keep cloud tracing disabled by default.
+If a LangSmith API key is needed, store it in a local, Git-ignored `.env.langgraph` file. Do not commit credentials. Keep cloud tracing disabled by default.
 
 ## Development philosophy
 

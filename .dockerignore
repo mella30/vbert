@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!deploy/
+deploy/*
+!deploy/requirements.txt
+!api.py
+!access.py
+!frontend/
+!frontend/**
+!accounts.py

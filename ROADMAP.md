@@ -86,7 +86,10 @@ Verify that retries cannot publish twice. Keep a manual handoff where publishing
 - [ ] Confirm the exact model tag, vision support, endpoint and access controls on the existing Ollama server. Configure host and model externally. Keep inference separate from the application.
 - [x] Serve the in-memory mobile preview, health endpoint and interactive docs with FastAPI.
 - [x] Store article fields in SQLite and photos on disk through FastAPI.
-- [ ] Add Docker Compose incrementally. Persist uploads, jobs and checkpoints across restarts. Keep secrets out of Git and cloud tracing off by default.
+- [x] Add a Compose service for the web app with a host data directory, local TLS and individual logins. Keep DNS and DHCP changes optional.
+- [x] Isolate drafts and photos per signed-in VBert user.
+- [ ] Bind future marketplace sessions to the owning user. Never fall back to another seller's account.
+- [ ] Verify on both iPhones. Test restarting with uploads, jobs and checkpoints. Keep secrets out of Git and cloud tracing off by default.
 - [ ] Later, automate deployment of tested releases to the Mac mini. Keep the production database and photos on the mini and use separate test data on the development Mac. Verify that updates preserve production data and allow rollback.
 
 Verify one end-to-end draft against the target model and a restart with pending work. No paid hosted runtime is required by design.

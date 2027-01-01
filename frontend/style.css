@@ -112,3 +112,8 @@ input, textarea {
 }
 button:disabled { opacity: .6 }
 #feedback { color: #ffaba4 }
+.login { max-width: 380px; padding-top: 16vh }
+.login h1 { text-align: center; margin-bottom: 32px }
+.login #feedback { font-size: .9rem; text-align: center }
+#account { text-align: center; color: var(--muted); font-size: .86rem }
+#account button { margin-left: 12px }

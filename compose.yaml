@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    user: "${VBERT_UID:?Run deploy/prepare.sh}:${VBERT_GID:?Run deploy/prepare.sh}"
+    ports:
+      - "${VBERT_IP:?Run deploy/prepare.sh}:8443:8443"
+    environment:
+      VBERT_IP: "${VBERT_IP}"
+    volumes:
+      - ./data:/data
+      - ./.local/runtime/server.key:/run/vbert/server.key:ro
+      - ./.local/runtime/server.crt:/run/vbert/server.crt:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

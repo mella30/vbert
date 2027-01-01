@@ -109,6 +109,10 @@ async function save() {
     body.append("notes", notes);
     response = await fetch("/api/articles", { method: "POST", body });
   }
+  if (response.status === 401) {
+    location.replace("/login");
+    return null;
+  }
   const result = await response.json();
   if (!response.ok) {
     feedback.textContent = typeof result.detail === "string"
@@ -155,9 +159,16 @@ dialog.onclose = discardPreviews;
 async function start() {
   if (!demo) {
     const response = await fetch("/api/articles", { cache: "no-store" });
+    if (response.status === 401) return location.replace("/login");
     if (response.status === 404) demo = true;
     else if (!response.ok) throw new Error("Cannot load articles");
-    else items = await response.json();
+    else {
+      items = await response.json();
+      const user = await (await fetch("/api/me")).json();
+      const account = document.querySelector("#account");
+      account.querySelector("span").textContent = user.username;
+      account.hidden = false;
+    }
   }
   if (demo) {
     items = [
@@ -173,4 +184,8 @@ async function start() {
 
 start().catch(() => {
   message.textContent = "Artikel konnten nicht geladen werden. Bitte lade die Seite neu.";
+});
+
+window.addEventListener("pageshow", event => {
+  if (event.persisted && !demo) location.reload();
 });

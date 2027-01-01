@@ -61,3 +61,6 @@ tmp/
 
 # Local article records and photos
 /data/
+
+# Local HTTPS keys and login credentials
+/.local/

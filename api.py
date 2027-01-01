@@ -1,34 +1,39 @@
 """Local article storage and mobile UI for VBert."""
 
-import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import asynccontextmanager
 from pathlib import Path
 from shutil import rmtree
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 from pydantic import BaseModel, ConfigDict, Field
 
-register_heif_opener()
-ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("VBERT_DATA_DIR", ROOT / "data")).resolve()
-if DATA.is_relative_to(ROOT / "frontend"):
-    raise ValueError("Keep private data outside the public frontend directory")
+import accounts
+from access import protect
+from accounts import database
 
-app = FastAPI(title="VBert API", version="0.2.0")
+register_heif_opener()
+router = APIRouter()
+
+
+@router.get("/api/me")
+def me(request: Request):
+    with database() as db:
+        return dict(db.execute("SELECT username FROM users WHERE id=?",
+                               (request.state.user_id,)).fetchone())
 
 
 class Health(BaseModel):
     status: Literal["ok"]
 
 
-@app.get("/api/health")
+@router.get("/api/health")
 def health() -> Health:
     """Check that the web process responds independently of model inference."""
     return Health(status="ok")
@@ -46,29 +51,9 @@ class Article(ArticleFields):
     photos: list[str]
 
 
-@contextmanager
-def database():
-    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-    db = sqlite3.connect(DATA / "vbert.db")
-    db.row_factory = sqlite3.Row
-    try:
-        with db:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS articles (
-                    id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL DEFAULT '',
-                    notes TEXT NOT NULL,
-                    price_cents INTEGER,
-                    photo_count INTEGER NOT NULL CHECK(photo_count BETWEEN 1 AND 5)
-                )
-            """)
-            yield db
-    finally:
-        db.close()
-
-
 def article(row: sqlite3.Row) -> Article:
     values = dict(row)
+    values.pop("user_id")
     count = values.pop("photo_count")
     return Article(**values, photos=[
         f"/api/articles/{row['id']}/photos/{i}" for i in range(count)
@@ -90,29 +75,32 @@ def save_photo(upload: UploadFile, destination: Path):
     clean.save(destination, "JPEG", quality=90)
 
 
-@app.get("/api/articles")
-def list_articles() -> list[Article]:
+@router.get("/api/articles")
+def list_articles(request: Request) -> list[Article]:
     """List saved articles, newest first."""
     with database() as db:
-        return [article(row) for row in db.execute("SELECT * FROM articles ORDER BY rowid DESC")]
+        return [article(row) for row in db.execute(
+            "SELECT * FROM articles WHERE user_id=? ORDER BY rowid DESC", (request.state.user_id,)
+        )]
 
 
-@app.post("/api/articles", status_code=201)
+@router.post("/api/articles", status_code=201)
 def create_article(
+    request: Request,
     photos: Annotated[list[UploadFile], File(min_length=1, max_length=5)],
     notes: Annotated[str, Form(max_length=1500)] = "",
 ) -> Article:
     """Save one to five photos with optional notes."""
     key = str(uuid4())
-    folder = DATA / "photos" / key
+    folder = accounts.DATA / "photos" / key
     folder.mkdir(parents=True)
     try:
         for i, photo in enumerate(photos):
             save_photo(photo, folder / f"{i}.jpg")
         with database() as db:
             row = db.execute(
-                "INSERT INTO articles(id, notes, photo_count) VALUES (?, ?, ?) RETURNING *",
-                (key, notes.strip(), len(photos)),
+                "INSERT INTO articles(id, notes, photo_count, user_id) VALUES (?, ?, ?, ?) RETURNING *",
+                (key, notes.strip(), len(photos), request.state.user_id),
             ).fetchone()
             return article(row)
     except Exception:
@@ -120,27 +108,47 @@ def create_article(
         raise
 
 
-@app.put("/api/articles/{key}")
-def update_article(key: UUID, fields: ArticleFields) -> Article:
+@router.put("/api/articles/{key}")
+def update_article(request: Request, key: UUID, fields: ArticleFields) -> Article:
     """Replace editable fields while keeping all photos."""
     with database() as db:
         row = db.execute(
-            "UPDATE articles SET title=?, notes=?, price_cents=? WHERE id=? RETURNING *",
-            (fields.title, fields.notes, fields.price_cents, str(key)),
+            "UPDATE articles SET title=?, notes=?, price_cents=? WHERE id=? AND user_id=? RETURNING *",
+            (fields.title, fields.notes, fields.price_cents, str(key), request.state.user_id),
         ).fetchone()
         if row is None:
             raise HTTPException(404, "Artikel nicht gefunden.")
         return article(row)
 
 
-@app.get("/api/articles/{key}/photos/{index}", response_class=FileResponse)
-def read_photo(key: UUID, index: int):
+@router.get("/api/articles/{key}/photos/{index}", response_class=FileResponse)
+def read_photo(request: Request, key: UUID, index: int):
     """Return one normalized photo."""
-    path = DATA / "photos" / str(key) / f"{index}.jpg"
+    with database() as db:
+        owned = db.execute(
+            "SELECT 1 FROM articles WHERE id=? AND user_id=? AND ? BETWEEN 0 AND photo_count-1",
+            (str(key), request.state.user_id, index),
+        ).fetchone()
+    if not owned:
+        raise HTTPException(404, "Foto nicht gefunden.")
+    path = accounts.DATA / "photos" / str(key) / f"{index}.jpg"
     if not path.is_file():
         raise HTTPException(404, "Foto nicht gefunden.")
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
-# Register API routes before the catch-all static mount.
-app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+@asynccontextmanager
+async def lifespan(app):
+    accounts.initialize()
+    yield
+
+
+def build_app(origin=None):
+    web = FastAPI(title="VBert API", version="0.3.0", lifespan=lifespan)
+    protect(web, origin)
+    web.include_router(router)
+    web.mount("/", StaticFiles(directory=accounts.ROOT / "frontend", html=True), name="frontend")
+    return web
+
+
+app = build_app()
