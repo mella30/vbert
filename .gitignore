@@ -58,3 +58,6 @@ tmp/
 
 # macOS
 .DS_Store
+
+# Local article records and photos
+/data/

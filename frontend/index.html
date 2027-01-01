@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101113">
+  <title>VBert</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>VBert</h1>
+      <button id="add" disabled aria-label="Artikel hinzufügen"></button>
+    </header>
+    <ul id="items" aria-label="Meine Artikel"></ul>
+    <footer id="message" role="status">Artikel werden geladen …</footer>
+  </main>
+
+  <dialog aria-labelledby="heading">
+    <form>
+      <header>
+        <button type="button" id="cancel">Abbrechen</button>
+      </header>
+      <h2 id="heading"></h2>
+      <div id="photos"></div>
+      <label id="picker">Fotos auswählen (1–5)
+        <input type="file" accept="image/*" multiple>
+      </label>
+      <label id="title-field">Titel
+        <input name="title" maxlength="100" placeholder="Neuer Artikel">
+      </label>
+      <label id="question" for="notes">Notizen</label>
+      <textarea id="notes" rows="3" maxlength="1500"></textarea>
+      <label id="price-field">Preis in €
+        <input name="price" type="number" inputmode="decimal" min="0" step="0.01" max="999999">
+      </label>
+      <footer id="feedback" role="alert" hidden></footer>
+      <button type="submit">Speichern</button>
+    </form>
+  </dialog>
+</body>
+</html>

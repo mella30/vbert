@@ -2,7 +2,7 @@
 
 VBert helps two household members turn photos of second-hand items into German listing drafts. It is a personal project for learning how to build, test and self-host a stateful LangGraph application.
 
-**Current scope:** one item per local CLI run. Pricing is simulated. VBert has no marketplace connection and cannot publish listings, send messages or persist a review across CLI runs.
+**Current scope:** local article storage via FastAPI and a separate one-item CLI. Pricing is simulated. VBert has no marketplace connection and cannot publish listings, send messages or persist a review across CLI runs.
 
 **Continuing development?** Read the [roadmap and handoff](ROADMAP.md) for the next task, decisions, open questions and deferred ideas. See [AGENTS.md](AGENTS.md) for the local tutoring workflow.
 
@@ -19,6 +19,20 @@ VBert should research comparable listings and fill marketplace forms directly, s
 The seller reviews the draft, price and target platform together. One explicit approval covers that version. Requested changes return it for revision and another review. No response leaves it pending.
 
 Direct automation is a project decision with a known platform-terms risk. Private use and low volume do not establish platform permission. See [the research plan](ROADMAP.md#2-test-direct-marketplace-search) for scope and sources.
+
+## Web preview
+
+With the vbert environment active, run `python -m uvicorn api:app --reload` from the repository root.
+Open [VBert](http://127.0.0.1:8000/) or [interactive API docs](http://127.0.0.1:8000/docs).
+Try `GET /api/health` to check the web process. This does not start or check Ollama or LangGraph.
+The FastAPI UI saves drafts through GET/POST /api/articles and PUT /api/articles/{id}.
+New articles need one to five photos and optional notes. Edit titles and prices later.
+SQLite stores fields in data/vbert.db. Photos are JPEG copies in data/photos, resized to
+at most 2560 pixels on the longest side with EXIF removed. Each input must be JPEG, PNG,
+HEIC or WebP up to 20 MiB and 55 megapixels. Back up the entire data directory together.
+Set VBERT_DATA_DIR to choose a different private directory outside frontend.
+Keep this unauthenticated development API on loopback. The standalone
+[mobile demo](frontend/README.md) remains temporary. No automatic analysis runs on upload.
 
 ## What runs today
 

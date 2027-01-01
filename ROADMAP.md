@@ -6,7 +6,7 @@ Start with [the current CLI and setup](README.md). Check the code before resumin
 
 **Next action — optional review.** Baseline verified by the developer with 15 passed and 1 expected failure. Make the skipped-review case pass for an identifiable item, then remove its expected-failure branch. Keep unanswered questions visible and unconfirmed damage out of factual claims. Continue with step 1. Keep the current CLI and simulated price.
 
-**Target experience.** A seller can upload one item or ten independent groups of one to three photos, add optional notes, leave the app and return to thumbnail cards with questions, price suggestions and drafts. One item waiting for input must never block the others.
+**Target experience.** A seller can upload one item or ten independent groups of one to five photos, add optional notes, leave the app and return to thumbnail cards with questions, price suggestions and drafts. One item waiting for input must never block the others.
 
 **Working agreement.** One small runnable change at a time. Explain in German, keep code and project documentation in English. Tutor by default, implement explicitly requested changes only. The developer wants to implement tools, checkpoints, interrupts and resume logic herself, with guidance. Offer more hands-on implementation help when building the UI.
 
@@ -25,10 +25,10 @@ Known limitations: reviews cannot resume after exit, any nonempty reply advances
 
 - [ ] Allow a private draft without seller input. Preserve unanswered questions separately. If even the product is unknown, keep an incomplete item instead of inventing facts. Skipping never authorizes publication.
 - [ ] Add `ProductCategory` to `ImageAnalysis` in the same model call. Begin with clothing, furniture, electronics, sports, household and other. Allow category corrections.
-- [ ] Keep `preferred_marketplace` and `marketplace` optional. An explicit choice wins. Suggest Vinted for clothing and Kleinanzeigen for known non-clothing categories. Leave ambiguous items unassigned. No mandatory default or special rule for shoes.
-- [ ] Insert `select_marketplace` before pricing on both paths. Share downstream nodes until a platform needs different behavior.
+- [ ] Let the image analysis suggest an optional marketplace without asking at upload. Suggest Vinted for clothing and Kleinanzeigen for known non-clothing categories. Leave ambiguous items unassigned. No mandatory default or special rule for shoes.
+- [ ] Review the proposed marketplace together with the draft and price at final approval.
 
-Verify with pytest using local fixtures: jacket → Vinted suggestion, desk → Kleinanzeigen suggestion, unknown → unassigned, explicit override → seller choice. No extra inference or network requests.
+Verify with pytest using local fixtures: jacket → Vinted suggestion, desk → Kleinanzeigen suggestion, unknown → unassigned, no marketplace input at upload. No extra inference or network requests.
 
 ### 2. Test direct marketplace search
 
@@ -84,13 +84,16 @@ Verify that retries cannot publish twice. Keep a manual handoff where publishing
 ### 8. Household deployment
 
 - [ ] Confirm the exact model tag, vision support, endpoint and access controls on the existing Ollama server. Configure host and model externally. Keep inference separate from the application.
-- [ ] Add a small application API and Docker Compose incrementally. FastAPI is a candidate. Persist uploads, jobs and checkpoints across restarts. Keep secrets out of Git and cloud tracing off by default.
+- [x] Serve the in-memory mobile preview, health endpoint and interactive docs with FastAPI.
+- [x] Store article fields in SQLite and photos on disk through FastAPI.
+- [ ] Add Docker Compose incrementally. Persist uploads, jobs and checkpoints across restarts. Keep secrets out of Git and cloud tracing off by default.
+- [ ] Later, automate deployment of tested releases to the Mac mini. Keep the production database and photos on the mini and use separate test data on the development Mac. Verify that updates preserve production data and allow rollback.
 
 Verify one end-to-end draft against the target model and a restart with pending work. No paid hosted runtime is required by design.
 
 ### 9. Mobile web app
 
-- [ ] Support phone uploads grouped by item, seller and location, pickup or shipping, initial notes and a marketplace dropdown with automatic selection and manual override.
+- [ ] Support phone uploads grouped by item, seller and location, pickup or shipping, initial notes and automatic marketplace suggestion after upload.
 - [ ] Show thumbnails, status, questions, evidence and editable price suggestions. Allow individual review and explicit bulk approval of selected drafts. Keep incomplete items separate.
 
 Verify that a seller can close the app immediately after upload, reopen it later and review completed items in any order.
